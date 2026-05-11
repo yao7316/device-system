@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>设备电路管理系统</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #f0f2f5; font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif; }
+
+    /* 顶部导航 */
+    .header {
+      background: linear-gradient(135deg, #1677ff 0%, #0d5ccc 100%);
+      color: #fff; padding: 0 24px; height: 60px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(22,119,255,0.3);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .header-title { font-size: 18px; font-weight: 600; }
+    .header-user { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+    .user-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: rgba(255,255,255,0.3);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 15px; cursor: pointer;
+    }
+
+    /* 登录页 */
+    .login-page {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #e8f0fe 0%, #f0f4ff 100%);
+    }
+    .login-card {
+      background: #fff; border-radius: 16px; padding: 48px 40px;
+      width: 380px; box-shadow: 0 8px 40px rgba(22,119,255,0.12);
+    }
+    .login-logo { text-align: center; margin-bottom: 32px; }
+    .login-logo h2 { font-size: 22px; font-weight: 700; color: #1d2129; margin-top: 8px; }
+    .login-logo p { color: #86909c; font-size: 13px; margin-top: 4px; }
+
+    /* 主布局 */
+    .main-layout { display: flex; min-height: calc(100vh - 60px); }
+    .sidebar {
+      width: 200px; background: #fff;
+      box-shadow: 2px 0 8px rgba(0,0,0,0.06);
+      padding: 16px 0; flex-shrink: 0;
+    }
+    .menu-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 20px; cursor: pointer;
+      color: #4e5969; font-size: 14px; font-weight: 500;
+      transition: all 0.2s; border-left: 3px solid transparent;
+    }
+    .menu-item:hover { background: #f2f7ff; color: #1677ff; }
+    .menu-item.active { background: #e8f0fe; color: #1677ff; border-left-color: #1677ff; }
+    .menu-icon { font-size: 17px; }
+
+    .content { flex: 1; padding: 24px; overflow-y: auto; }
+
+    /* 统计卡片 */
+    .stat-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card {
+      background: #fff; border-radius: 12px; padding: 20px 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      display: flex; align-items: center; gap: 16px;
+    }
+    .stat-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; font-size: 22px;
+    }
+    .stat-info .num { font-size: 28px; font-weight: 700; color: #1d2129; line-height: 1; }
+    .stat-info .label { font-size: 13px; color: #86909c; margin-top: 6px; }
+
+    /* 卡片 */
+    .card {
+      background: #fff; border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 20px;
+    }
+    .card-header {
+      padding: 16px 24px; border-bottom: 1px solid #f0f0f0;
+      font-size: 15px; font-weight: 600; color: #1d2129;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-body { padding: 20px 24px; }
+
+    /* 搜索栏 */
+    .search-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+    .search-bar input {
+      padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 8px;
+      font-size: 13px; color: #1d2129; outline: none;
+    }
+    .search-bar input:focus { border-color: #1677ff; }
+
+    /* 自动补全 */
+    .autocomplete-wrap { position: relative; }
+    .autocomplete-list {
+      position: absolute; top: 100%; left: 0; right: 0;
+      background: #fff; border: 1px solid #e0e0e0; border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+      z-index: 500; max-height: 220px; overflow-y: auto;
+      display: none;
+    }
+    .autocomplete-list.show { display: block; }
+    .autocomplete-item {
+      padding: 9px 12px; font-size: 13px; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .autocomplete-item:hover { background: #f2f7ff; }
+    .autocomplete-item.new-hint { color: #1677ff; font-style: italic; }
+
+    /* 按钮 */
+    .btn {
+      padding: 8px 18px; border-radius: 8px; border: none;
+      font-size: 13px; font-weight: 500; cursor: pointer;
+      transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: #1677ff; color: #fff; }
+    .btn-primary:hover { background: #0d5ccc; }
+    .btn-success { background: #00b42a; color: #fff; }
+    .btn-success:hover { background: #009a24; }
+    .btn-warning { background: #ff7d00; color: #fff; }
+    .btn-warning:hover { background: #d96d00; }
+    .btn-danger { background: #f53f3f; color: #fff; }
+    .btn-danger:hover { background: #cb2634; }
+    .btn-ghost { background: transparent; border: 1px solid #e0e0e0; color: #4e5969; }
+    .btn-ghost:hover { border-color: #1677ff; color: #1677ff; }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+    .btn-xs { padding: 3px 8px; font-size: 11px; }
+
+    /* 客户卡片列表 */
+    .customer-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .customer-card {
+      border: 1px solid #f0f0f0; border-radius: 12px; padding: 16px 18px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .customer-card:hover { border-color: #1677ff; box-shadow: 0 2px 12px rgba(22,119,255,0.1); }
+    .customer-card .c-name { font-size: 15px; font-weight: 600; color: #1d2129; margin-bottom: 6px; }
+    .customer-card .c-info { font-size: 12px; color: #86909c; display: flex; gap: 16px; }
+    .customer-card .c-info span { display: flex; align-items: center; gap: 4px; }
+
+    /* 设备明细展开区 */
+    .device-section { border: 1px solid #e0e0e0; border-radius: 12px; margin-bottom: 16px; overflow: hidden; }
+    .device-header {
+      background: #f7f8fa; padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; gap: 12px;
+    }
+    .device-header:hover { background: #f0f4ff; }
+    .device-info { display: flex; align-items: center; gap: 12px; flex: 1; }
+    .device-info .d-name { font-size: 14px; font-weight: 600; color: #1d2129; }
+    .device-info .d-model { font-size: 12px; color: #86909c; }
+    .device-toggle { font-size: 18px; color: #86909c; transition: transform 0.2s; }
+    .device-toggle.open { transform: rotate(90deg); }
+    .device-body { padding: 0; max-height: 0; overflow: hidden; transition: max-height 0.3s; }
+    .device-body.open { padding: 12px 20px; max-height: 2000px; }
+
+    /* 电路表格 */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead tr { background: #f7f8fa; }
+    th { padding: 10px 12px; text-align: left; color: #86909c; font-weight: 500; white-space: nowrap; }
+    td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #1d2129; }
+    tbody tr:hover { background: #f9fbff; }
+    .td-actions { display: flex; gap: 6px; }
+
+    /* 弹窗 */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; display: none;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: #fff; border-radius: 16px; width: 600px; max-width: 95vw;
+      max-height: 90vh; overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+      animation: slideUp 0.2s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .modal-header {
+      padding: 20px 24px 16px; font-size: 16px; font-weight: 600;
+      border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between;
+    }
+    .modal-close { cursor: pointer; color: #86909c; font-size: 20px; line-height: 1; }
+    .modal-close:hover { color: #1d2129; }
+    .modal-body { padding: 20px 24px; }
+    .modal-footer { padding: 12px 24px 20px; display: flex; justify-content: flex-end; gap: 10px; }
+
+    /* 表单 */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+    .form-item label {
+      display: block; font-size: 13px; color: #4e5969; margin-bottom: 6px; font-weight: 500;
+    }
+    .form-item label .required { color: #f53f3f; margin-left: 2px; }
+    .form-item input, .form-item select, .form-item textarea {
+      width: 100%; padding: 9px 12px; border: 1px solid #e0e0e0;
+      border-radius: 8px; font-size: 13px; outline: none; color: #1d2129;
+    }
+    .form-item input:focus, .form-item select:focus, .form-item textarea:focus {
+      border-color: #1677ff; box-shadow: 0 0 0 2px rgba(22,119,255,0.1);
+    }
+    .form-item.full { grid-column: 1 / -1; }
+
+    /* 分页 */
+    .pagination {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 0 0; font-size: 13px; color: #86909c;
+    }
+    .page-btns { display: flex; gap: 6px; }
+    .page-btn {
+      width: 30px; height: 30px; border-radius: 6px; border: 1px solid #e0e0e0;
+      background: #fff; cursor: pointer; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      color: #4e5969; transition: all 0.2s;
+    }
+    .page-btn:hover, .page-btn.active { background: #1677ff; color: #fff; border-color: #1677ff; }
+    .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed; top: 72px; right: 24px; z-index: 9999;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .toast {
+      padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 500;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.12); display: flex; align-items: center; gap: 8px;
+      animation: slideIn 0.3s ease; min-width: 220px;
+    }
+    @keyframes slideIn {
+      from { transform: translateX(20px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .toast-success { background: #e8ffea; color: #00b42a; border: 1px solid #b7eb8f; }
+    .toast-error { background: #fff1f0; color: #f53f3f; border: 1px solid #ffa39e; }
+    .toast-info { background: #e8f0fe; color: #1677ff; border: 1px solid #91d5ff; }
+
+    /* 空状态 */
+    .empty-state { text-align: center; padding: 48px; color: #86909c; }
+    .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+
+    /* 标签徽章 */
+    .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 500; }
+    .tag-blue { background: #e8f0fe; color: #1677ff; }
+    .tag-green { background: #e8ffea; color: #00b42a; }
+    .tag-gray { background: #f0f0f0; color: #4e5969; }
+    .tag-red { background: #fff1f0; color: #f53f3f; }
+
+    @media (max-width: 900px) {
+      .stat-cards { grid-template-columns: 1fr 1fr; }
+      .sidebar { width: 56px; }
+      .menu-item span { display: none; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- 登录页 -->
+<div class="login-page" id="loginPage">
+  <div class="login-card">
+    <div class="login-logo">
+      <div style="font-size:48px;">📡</div>
+      <h2>设备电路管理系统</h2>
+      <p>客户 · 设备 · 电路 三级管理</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="form-item">
+        <label>账号</label>
+        <input type="text" id="loginUser" placeholder="请输入账号" value="admin" />
+      </div>
+      <div class="form-item">
+        <label>密码</label>
+        <input type="password" id="loginPass" placeholder="请输入密码" value="123456" />
+      </div>
+      <button class="btn btn-primary" style="width:100%;padding:12px;margin-top:8px;font-size:15px;" onclick="doLogin()">登 录</button>
+      <p style="text-align:center;font-size:12px;color:#86909c;margin-top:4px;">演示：admin/123456 &nbsp;|&nbsp; user/123456</p>
+    </div>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="mainApp" style="display:none;">
+  <div class="header">
+    <div class="header-title">📡 设备电路管理系统</div>
+    <div class="header-user">
+      <span id="headerUsername" style="font-size:13px;opacity:0.9;"></span>
+      <div class="user-avatar" onclick="doLogout()" title="点击退出">👤</div>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <div class="sidebar">
+      <div class="menu-item active" onclick="switchPage('dashboard')" id="menu-dashboard">
+        <span class="menu-icon">🔍</span><span>客户查询</span>
+      </div>
+      <div class="menu-item" onclick="switchPage('device')" id="menu-device">
+        <span class="menu-icon">🖥️</span><span>设备管理</span>
+      </div>
+      <div class="menu-item" onclick="switchPage('user')" id="menu-user">
+        <span class="menu-icon">👥</span><span>用户管理</span>
+      </div>
+    </div>
+    <div class="content" id="mainContent"></div>
+  </div>
+</div>
+
+<!-- 新增设备弹窗 -->
+<div class="modal-overlay" id="deviceModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="modalTitle">新增设备</span>
+      <span class="modal-close" onclick="closeModal()">×</span>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-item full">
+          <label>所属客户/单位 <span class="required">*</span></label>
+          <div class="autocomplete-wrap">
+            <input type="text" id="f_customer" placeholder="输入客户名称搜索或新增" autocomplete="off" />
+            <div class="autocomplete-list" id="customerList"></div>
+          </div>
+        </div>
+        <div class="form-item">
+          <label>设备名称 <span class="required">*</span></label>
+          <input type="text" id="f_name" placeholder="如：核心OTN-01" />
+        </div>
+        <div class="form-item">
+          <label>设备型号</label>
+          <input type="text" id="f_model" placeholder="如：OSN1500、OSN1800II" />
+        </div>
+        <div class="form-item">
+          <label>设备类型</label>
+          <select id="f_type">
+            <option value="">请选择</option>
+            <option>OTN</option><option>SDH</option><option>ETN</option>
+            <option>IPRAN</option><option>CPE</option>
+            <option>交换机</option><option>MDU</option><option>MSAP</option><option>其他</option>
+          </select>
+        </div>
+        <div class="form-item">
+          <label>网元号 / CPE编号</label>
+          <input type="text" id="f_nodeId" placeholder="如：8114" />
+        </div>
+        <div class="form-item">
+          <label>上联（主）</label>
+          <input type="text" id="f_uplink1" placeholder="如：上联1 B机房13/14" />
+        </div>
+        <div class="form-item">
+          <label>上联（备）</label>
+          <input type="text" id="f_uplink2" placeholder="如：上联2 云谷路15/16" />
+        </div>
+        <div class="form-item full">
+          <label>设备安装位置</label>
+          <input type="text" id="f_location" placeholder="如：W11G-0302柜 26-31U" />
+        </div>
+        <div class="form-item full">
+          <label>录入人</label>
+          <input type="text" id="f_operator" placeholder="自动填入当前用户" readonly />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">取 消</button>
+      <button class="btn btn-primary" onclick="saveDevice()">保 存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 新增电路弹窗 -->
+<div class="modal-overlay" id="circuitModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="circuitModalTitle">新增电路</span>
+      <span class="modal-close" onclick="closeCircuitModal()">×</span>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom:12px;padding:10px 14px;background:#f7f8fa;border-radius:8px;font-size:13px;color:#4e5969;">
+        设备：<strong id="circuitDeviceName" style="color:#1d2129;"></strong>
+        &nbsp;|&nbsp; 客户：<strong id="circuitCustomerName" style="color:#1d2129;"></strong>
+      </div>
+      <div class="form-grid">
+        <div class="form-item full">
+          <label>设备上线路清单 <span class="required">*</span></label>
+          <input type="text" id="cf_lineName" placeholder="如：北京合肥ETN2370NP（4M 光口）" />
+        </div>
+        <div class="form-item">
+          <label>板卡端口</label>
+          <input type="text" id="cf_port" placeholder="如：11板1、12板2口" />
+        </div>
+        <div class="form-item">
+          <label>业务名称 <span class="required">*</span></label>
+          <input type="text" id="cf_serviceName" placeholder="如：中银国际证券股份有限公司" />
+        </div>
+        <div class="form-item full">
+          <label>对端地址</label>
+          <textarea id="cf_peerAddr" rows="2" placeholder="对端设备所在地址（可选）"></textarea>
+        </div>
+        <div class="form-item">
+          <label>对端联系人</label>
+          <input type="text" id="cf_contact" placeholder="如：张杰 17717820996" />
+        </div>
+        <div class="form-item">
+          <label>在用状态</label>
+          <select id="cf_active">
+            <option value="在用">在用</option>
+            <option value="已拆机">已拆机</option>
+            <option value="停机">停机</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeCircuitModal()">取 消</button>
+      <button class="btn btn-primary" onclick="saveCircuit()">保 存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// 数据层 - localStorage 模拟，正式版替换此处
+// ============================================================
+const DB = {
+  getDevices() { return JSON.parse(localStorage.getItem('dev_devices') || '[]'); },
+  saveDevices(list) { localStorage.setItem('dev_devices', JSON.stringify(list)); },
+  getUsers() {
+    return JSON.parse(localStorage.getItem('dev_users') || JSON.stringify([
+      { id:'u1', username:'admin', password:'123456', name:'管理员', role:'admin', color:'#1677ff', createTime:'2026-01-01' },
+      { id:'u2', username:'user', password:'123456', name:'张工', role:'member', color:'#00b42a', createTime:'2026-01-15' },
+    ]));
+  },
+  saveUsers(list) { localStorage.setItem('dev_users', JSON.stringify(list)); },
+  updateUser(userId, fields) {
+    const list = this.getUsers();
+    const i = list.findIndex(x => x.id === userId);
+    if (i !== -1) { Object.assign(list[i], fields); this.saveUsers(list); }
+  },
+  addDevice(d) {
+    d.id = 'D' + Date.now(); d.createTime = new Date().toLocaleDateString('zh-CN');
+    d.circuits = []; this.getDevices().unshift(d); this.saveDevices(this.getDevices()); return d;
+  },
+  updateDevice(d) {
+    const list = this.getDevices(); const i = list.findIndex(x => x.id === d.id);
+    if (i !== -1) { list[i] = d; this.saveDevices(list); }
+  },
+  deleteDevice(id) {
+    const list = this.getDevices().filter(x => x.id !== id); this.saveDevices(list);
+  },
+  getAllCustomers() {
+    const devs = this.getDevices();
+    return [...new Set(devs.map(d => d.customer).filter(Boolean))].sort();
+  },
+  addCircuit(deviceId, c) {
+    const list = this.getDevices(); const dev = list.find(x => x.id === deviceId);
+    if (!dev) return null;
+    if (!dev.circuits) dev.circuits = [];
+    c.id = 'C' + Date.now(); dev.circuits.unshift(c); this.saveDevices(list); return c;
+  },
+  updateCircuit(deviceId, circuitId, c) {
+    const list = this.getDevices(); const dev = list.find(x => x.id === deviceId);
+    if (!dev) return;
+    const i = dev.circuits.findIndex(x => x.id === circuitId);
+    if (i !== -1) { dev.circuits[i] = c; this.saveDevices(list); }
+  },
+  deleteCircuit(deviceId, circuitId) {
+    const list = this.getDevices(); const dev = list.find(x => x.id === deviceId);
+    if (!dev) return;
+    dev.circuits = dev.circuits.filter(x => x.id !== circuitId); this.saveDevices(list);
+  }
+};
+
+// 初始化演示数据
+if (!localStorage.getItem('dev_devices')) {
+  const demo = [
+    {
+      id:'D001', customer:'中国银行股份有限公司', name:'中行数据中心-OSN1500', model:'OSN1500',
+      type:'ETN', nodeId:'8114', uplink1:'上联1 B机房13/14-工商银行光交15/16', uplink2:'上联2 云谷路15/16',
+      location:'W11G-0302柜 26-31U', operator:'管理员', createTime:'2026-04-01',
+      circuits:[
+        { id:'C001', lineName:'上海合肥ETN0332NP（2M 光口）', port:'11板1', serviceName:'中银国际证券股份有限公司', peerAddr:'上海市浦东新区华京路1号上证机房412包房', contact:'张杰17717820996', active:'在用' },
+        { id:'C002', lineName:'北京合肥ETN2370NP（4M 光口）', port:'11板1', serviceName:'中银理财有限责任公司', peerAddr:'北京市通州区宋庄镇徐尹路与富壁路交叉口云端产业园15号楼备用001', contact:'刘瀚聪01083937506', active:'在用' },
+        { id:'C003', lineName:'北京合肥ETN2293NP（50M 电口）', port:'12板2口', serviceName:'中银理财有限责任公司', peerAddr:'北京市西城区金融大街6号金嘉大厦11层', contact:'刘瀚聪15218694845', active:'在用' },
+        { id:'C004', lineName:'北京合肥ETN2294NP（100M 电口）', port:'12板3口', serviceName:'中国银行股份有限公司', peerAddr:'北京市大兴区西红门镇北兴路东段2号星光影视园1号楼世纪互联机房8层DC03', contact:'王岩15810580545', active:'在用' },
+      ]
+    },
+    {
+      id:'D002', customer:'中国银行股份有限公司', name:'中行数据中心-OSN1800II', model:'OSN 1800II',
+      type:'OTN', nodeId:'3302-滨湖南宁路1506号d栋运营商机房', uplink:'6板1 云谷路19/20  6板2 A机房17/18-工商银行17/18',
+      location:'W11G-0302柜 18-20U', operator:'张工', createTime:'2026-04-01',
+      circuits:[
+        { id:'C005', lineName:'北京合肥ZQOTN00012(100M 光口)', port:'3板1口', serviceName:'中国银行股份有限公司', peerAddr:'北京市顺义区东方国信云(南法信)数据中心', contact:'赵丰13321891625', active:'在用' },
+        { id:'C006', lineName:'西安合肥ZQOTN00005(2.5G 光口)', port:'2板4口', serviceName:'中国银行股份有限公司', peerAddr:'陕西省西安市灞桥区席王街道金桥三路1818号', contact:'赵正奇18735631288', active:'在用' },
+        { id:'C007', lineName:'合肥呼市ZQOTN00005(2.5G 光口)', port:'2板3口', serviceName:'中国银行股份有限公司', peerAddr:'内蒙古呼和浩特市和林格尔县云展路东段-电信云计算A7机楼', contact:'赵正奇18735631288', active:'在用' },
+        { id:'C008', lineName:'北京合肥ZQOTN00036(500M 光口)', port:'3板2口', serviceName:'中国银行股份有限公司', peerAddr:'北京市大兴区西红门镇北兴路东段2号星光影视园1号楼世纪互联机房8层', contact:'张晓勇18810282168', active:'在用' },
+      ]
+    },
+    {
+      id:'D003', customer:'中国建设银行股份有限公司', name:'建行数据中心-OSN1500', model:'OSN1500',
+      type:'ETN', nodeId:'8211-省管中心中行总行', uplink:'上联1 工商银行光交13/14 上联2 云谷路光交13/14',
+      location:'W11H-0201柜 26-31U', operator:'管理员', createTime:'2026-04-05',
+      circuits:[
+        { id:'C009', lineName:'武汉合肥ETN0013NP（10M 电口）', port:'12板4口', serviceName:'中国建设银行股份有限公司', peerAddr:'武汉市洪山区楚平路99号建行数据中心7号楼机房', contact:'陈恒15827407717', active:'在用' },
+        { id:'C010', lineName:'北京合肥ETN2352NP（20M 电口）', port:'13板3口', serviceName:'中国银行股份有限公司', peerAddr:'北京市海淀区东北旺西路8号中关村软件园22号楼2层', contact:'13810184323', active:'在用' },
+      ]
+    },
+    {
+      id:'D004', customer:'安诚财产保险股份有限公司', name:'安诚保险-OTN专线', model:'OSN1800II',
+      type:'OTN', nodeId:'', uplink:'',
+      location:'合肥', operator:'李工', createTime:'2026-04-10',
+      circuits:[
+        { id:'C011', lineName:'合肥合肥ZQOTN00509(2M 光口)', port:'1板2口', serviceName:'安诚财产保险股份有限公司', peerAddr:'合肥市蜀山区怀宁路2888号置地广场C座40', contact:'朱可18019976387', active:'在用' },
+        { id:'C012', lineName:'合肥合肥ZQOTN00508(2M 光口)', port:'1板2口', serviceName:'安诚财产保险股份有限公司', peerAddr:'合肥市蜀山区怀宁路2888号置地广场C座40', contact:'朱可18019976387', active:'在用' },
+      ]
+    },
+  ];
+  DB.saveDevices(demo);
+}
+
+// ============================================================
+// 状态
+// ============================================================
+let currentUser = null;
+let currentPage = 'dashboard';
+let editingDevice = null;
+let currentCircuitDevice = null;
+let editingCircuit = null;
+let searchText = '';
+let pageNum = 1;
+const PAGE_SIZE = 12;
+
+// ============================================================
+// 登录
+// ============================================================
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  const found = DB.getUsers().find(x => x.username === u && x.password === p);
+  if (!found) { showToast('账号或密码错误', 'error'); return; }
+  currentUser = found;
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  document.getElementById('headerUsername').textContent = found.name + (found.role==='admin'?' [管理员]':' [成员]');
+  if (found.role !== 'admin') { document.getElementById('menu-user').style.display = 'none'; }
+  switchPage('dashboard');
+  showToast('欢迎回来，' + found.name + '！', 'success');
+}
+function doLogout() {
+  currentUser = null;
+  document.getElementById('loginPage').style.display = 'flex';
+  document.getElementById('mainApp').style.display = 'none';
+}
+document.getElementById('loginPass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+// ============================================================
+// 页面切换
+// ============================================================
+function switchPage(page) {
+  currentPage = page;
+  ['dashboard','device','user'].forEach(p => {
+    const el = document.getElementById('menu-'+p);
+    if (el) el.classList.toggle('active', p === page);
+  });
+  const content = document.getElementById('mainContent');
+  if (page === 'dashboard') { pageNum = 1; renderDashboard(content); }
+  else if (page === 'device') { pageNum = 1; renderDevice(content); }
+  else if (page === 'user') renderUser(content);
+}
+
+// ============================================================
+// 客户查询页（首页）
+// ============================================================
+function renderDashboard(el) {
+  const devices = DB.getDevices();
+  const totalCircuits = devices.reduce((s, d) => s + (d.circuits ? d.circuits.length : 0), 0);
+  const activeCircuits = devices.reduce((s, d) => s + (d.circuits ? d.circuits.filter(c => c.active === '在用').length : 0), 0);
+  const allCustomers = [...new Set(devices.map(d => d.customer).filter(Boolean))];
+
+  // 按客户分组
+  const customerMap = {};
+  devices.forEach(d => {
+    if (!d.customer) return;
+    if (!customerMap[d.customer]) customerMap[d.customer] = { devices: [], circuitCount: 0 };
+    customerMap[d.customer].devices.push(d);
+    customerMap[d.customer].circuitCount += d.circuits ? d.circuits.length : 0;
+  });
+
+  // 筛选
+  let entries = Object.entries(customerMap);
+  if (searchText) {
+    entries = entries.filter(([name]) => name.includes(searchText));
+  }
+  const total = entries.length;
+  const totalPages = Math.ceil(total / PAGE_SIZE);
+  const pageItems = entries.slice((pageNum-1)*PAGE_SIZE, pageNum*PAGE_SIZE);
+
+  el.innerHTML = `
+    <div class="stat-cards">
+      <div class="stat-card">
+        <div class="stat-icon" style="background:#e8f0fe;">🏢</div>
+        <div class="stat-info"><div class="num">${allCustomers.length}</div><div class="label">客户总数</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:#e8ffea;">🖥️</div>
+        <div class="stat-info"><div class="num">${devices.length}</div><div class="label">设备总数</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:#fff7e8;">🔗</div>
+        <div class="stat-info"><div class="num">${totalCircuits}</div><div class="label">电路总数</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:#e8ffea;">✅</div>
+        <div class="stat-info"><div class="num" style="color:#00b42a">${activeCircuits}</div><div class="label">在用电路</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span>客户列表 <span style="font-size:12px;color:#86909c;">(共${total}家)</span></span>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-success" onclick="openAddModal()">＋ 新增设备</button>
+          <button class="btn btn-ghost" onclick="exportAllExcel()">📥 导出全部</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="search-bar">
+          <div class="autocomplete-wrap" style="flex:1;max-width:400px;">
+            <input type="text" id="dashSearch" placeholder="搜索客户名称..." value="${escHtml(searchText)}" />
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="clearSearch()">重置</button>
+        </div>
+        <div class="customer-list">
+          ${pageItems.length === 0 ? '<div class="empty-state"><div class="empty-icon">📭</div><p>暂无客户数据</p></div>' :
+            pageItems.map(([name, info]) => `
+              <div class="customer-card" onclick="toggleCustomer('${escHtml(name)}')">
+                <div class="c-name">
+                  ${escHtml(name)}
+                  <button class="btn btn-xs btn-ghost" style="padding:1px 5px;font-size:11px;margin-left:6px;opacity:0.6;" onclick="event.stopPropagation();openEditCustomerName('${escHtml(name)}')" title="修改客户名称">✏️</button>
+                </div>
+                <div class="c-info">
+                  <span>🖥️ ${info.devices.length}台设备</span>
+                  <span>🔗 ${info.circuitCount}条电路</span>
+                </div>
+              </div>
+            `).join('')
+          }
+        </div>
+        ${totalPages > 1 ? `
+        <div class="pagination">
+          <span>共 ${total} 家，第 ${pageNum}/${totalPages} 页</span>
+          <div class="page-btns">
+            <button class="page-btn" onclick="goPage(${pageNum-1})" ${pageNum<=1?'disabled':''}>‹</button>
+            ${Array.from({length:totalPages},(_,i)=>i+1).map(p=>`<button class="page-btn ${p===pageNum?'active':''}" onclick="goPage(${p})">${p}</button>`).join('')}
+            <button class="page-btn" onclick="goPage(${pageNum+1})" ${pageNum>=totalPages?'disabled':''}>›</button>
+          </div>
+        </div>` : ''}
+      </div>
+    </div>
+
+    <!-- 客户明细展开区 -->
+    <div id="customerDetail"></div>
+  `;
+
+  // 恢复展开状态
+  if (window._expandedCustomer) {
+    renderCustomerDetail(window._expandedCustomer);
+  }
+}
+
+function goPage(p) { pageNum = p; renderDashboard(document.getElementById('mainContent')); }
+
+function openEditCustomerName(oldName) {
+  const newName = prompt('修改客户名称：', oldName);
+  if (!newName || newName.trim() === oldName) return;
+  const devices = DB.getDevices();
+  let changed = 0;
+  devices.forEach(d => {
+    if (d.customer === oldName) { d.customer = newName.trim(); changed++; }
+  });
+  if (changed > 0) {
+    DB.saveDevices(devices);
+    // 同步展开区
+    if (window._expandedCustomer === oldName) {
+      window._expandedCustomer = newName.trim();
+      setTimeout(() => renderCustomerDetail(window._expandedCustomer), 50);
+    }
+  }
+  showToast(`已修改 ${changed} 台设备`, 'success');
+  renderDashboard(document.getElementById('mainContent'));
+}
+
+function toggleCustomer(customerName) {
+  if (window._expandedCustomer === customerName) {
+    window._expandedCustomer = null;
+    document.getElementById('customerDetail').innerHTML = '';
+  } else {
+    window._expandedCustomer = customerName;
+    renderCustomerDetail(customerName);
+  }
+}
+
+function renderCustomerDetail(customerName) {
+  const el = document.getElementById('customerDetail');
+  if (!el) return;
+  const devices = DB.getDevices().filter(d => d.customer === customerName);
+  el.innerHTML = `
+    <div class="card" style="margin-top:0;">
+      <div class="card-header">
+        <span>📋 ${escHtml(customerName)} — 设备及电路明细</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-ghost btn-sm" onclick="exportCustomerExcel('${escHtml(customerName)}')">📥 导出本客户</button>
+          <button class="btn btn-success btn-sm" onclick="openAddModalForCustomer('${escHtml(customerName)}')">＋ 添加设备</button>
+        </div>
+      </div>
+      <div class="card-body" style="padding:12px 24px 20px;">
+        ${devices.length === 0 ? '<div class="empty-state"><div class="empty-icon">📭</div><p>暂无设备</p></div>' :
+          devices.map(d => `
+            <div class="device-section" id="dev-${d.id}">
+              <div class="device-header" onclick="toggleDevice('${d.id}')">
+                <div class="device-info">
+                  <span class="device-toggle" id="dtoggle-${d.id}">▶</span>
+                  <div>
+                    <div class="d-name">${escHtml(d.name)}</div>
+                    <div class="d-model">
+                      ${d.model ? '型号：' + escHtml(d.model) + ' | ' : ''}
+                      ${d.type ? '类型：' + escHtml(d.type) + ' | ' : ''}
+                      ${d.nodeId ? '网元号：' + escHtml(d.nodeId) + ' | ' : ''}
+                      位置：${d.location || '-'}
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="tag tag-blue">${d.circuits ? d.circuits.length : 0}条电路</span>
+                  <button class="btn btn-xs btn-ghost" onclick="event.stopPropagation();openEditDevice('${d.id}')">编辑</button>
+                  <button class="btn btn-xs btn-danger" onclick="event.stopPropagation();deleteDevice('${d.id}')">删除</button>
+                </div>
+              </div>
+              <div class="device-body" id="dbody-${d.id}">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                  <span style="font-size:12px;color:#86909c;">${(d.uplink1||d.uplink2)? '上联（主）：' + escHtml(d.uplink1||'-') + ' | 上联（备）：' + escHtml(d.uplink2||'-') : ''}</span>
+                  <button class="btn btn-primary btn-xs" onclick="openAddCircuit('${d.id}')">＋ 添加电路</button>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr>
+                      <th>设备上线路清单</th><th>板卡端口</th><th>业务名称</th><th>对端地址</th><th>对端联系人</th><th>状态</th><th>操作</th>
+                    </tr></thead>
+                    <tbody>
+                      ${(!d.circuits || d.circuits.length === 0) ? '<tr><td colspan="7" style="text-align:center;color:#86909c;padding:20px;">暂无电路，点击上方添加</td></tr>' :
+                        d.circuits.map(c => `<tr>
+                          <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escHtml(c.lineName)}">${escHtml(c.lineName||'-')}</td>
+                          <td>${escHtml(c.port||'-')}</td>
+                          <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escHtml(c.serviceName)}">${escHtml(c.serviceName||'-')}</td>
+                          <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escHtml(c.peerAddr)}">${escHtml(c.peerAddr||'-')}</td>
+                          <td>${escHtml(c.contact||'-')}</td>
+                          <td><span class="tag ${c.active==='在用'?'tag-green':c.active==='已拆机'?'tag-red':'tag-gray'}">${escHtml(c.active||'在用')}</span></td>
+                          <td><div class="td-actions">
+                            <button class="btn btn-xs btn-warning" onclick="openEditCircuit('${d.id}','${c.id}')">编辑</button>
+                            <button class="btn btn-xs btn-danger" onclick="deleteCircuit('${d.id}','${c.id}')">删除</button>
+                          </div></td>
+                        </tr>`).join('')
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          `).join('')
+        }
+      </div>
+    </div>
+  `;
+}
+
+function toggleDevice(id) {
+  const body = document.getElementById('dbody-' + id);
+  const toggle = document.getElementById('dtoggle-' + id);
+  if (!body) return;
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  if (toggle) toggle.classList.toggle('open', !isOpen);
+  toggle && (toggle.textContent = isOpen ? '▶' : '▼');
+}
+
+// ============================================================
+// 设备管理页
+// ============================================================
+function renderDevice(el) {
+  const allDevices = DB.getDevices();
+  let filtered = allDevices;
+  if (searchText) {
+    filtered = allDevices.filter(d =>
+      d.customer.includes(searchText) || d.name.includes(searchText) ||
+      (d.model||'').includes(searchText) || (d.type||'').includes(searchText)
+    );
+  }
+  const total = filtered.length;
+  const totalPages = Math.ceil(total / PAGE_SIZE);
+  const paginated = filtered.slice((pageNum-1)*PAGE_SIZE, pageNum*PAGE_SIZE);
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <span>设备列表 <span style="font-size:12px;color:#86909c;">(共${total}台)</span></span>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-success" onclick="openAddModal()">＋ 新增设备</button>
+          <button class="btn btn-ghost" onclick="exportAllExcel()">📥 导出</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="search-bar">
+          <input type="text" placeholder="搜索客户/设备/型号..." value="${escHtml(searchText)}"
+            oninput="searchText=this.value;pageNum=1;renderDevice(document.getElementById('mainContent'))" />
+          <button class="btn btn-ghost btn-sm" onclick="searchText='';pageNum=1;renderDevice(document.getElementById('mainContent'))">重置</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>设备名称</th><th>型号</th><th>类型</th><th>所属客户</th><th>位置</th><th>电路数</th><th>录入时间</th><th>操作</th>
+            </tr></thead>
+            <tbody>
+              ${paginated.length === 0 ? '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📭</div><p>暂无设备</p></div></td></tr>' :
+                paginated.map(d => `<tr>
+                  <td><strong>${escHtml(d.name)}</strong></td>
+                  <td>${escHtml(d.model||'-')}</td>
+                  <td>${d.type ? `<span class="tag tag-blue">${escHtml(d.type)}</span>` : '-'}</td>
+                  <td>${escHtml(d.customer||'-')}</td>
+                  <td>${escHtml(d.location||'-')}</td>
+                  <td><span class="tag tag-gray">${d.circuits ? d.circuits.length : 0}</span></td>
+                  <td>${d.createTime||'-'}</td>
+                  <td><div class="td-actions">
+                    <button class="btn btn-warning btn-sm" onclick="openEditDevice('${d.id}')">编辑</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteDevice('${d.id}')">删除</button>
+                  </div></td>
+                </tr>`).join('')
+              }
+            </tbody>
+          </table>
+        </div>
+        ${totalPages > 1 ? `
+        <div class="pagination">
+          <span>共 ${total} 台，第 ${pageNum}/${totalPages} 页</span>
+          <div class="page-btns">
+            <button class="page-btn" onclick="pageNum=${pageNum-1};renderDevice(document.getElementById('mainContent'))" ${pageNum<=1?'disabled':''}>‹</button>
+            ${Array.from({length:totalPages},(_,i)=>i+1).map(p=>`<button class="page-btn ${p===pageNum?'active':''}" onclick="pageNum=${p};renderDevice(document.getElementById('mainContent'))">${p}</button>`).join('')}
+            <button class="page-btn" onclick="pageNum=${pageNum+1};renderDevice(document.getElementById('mainContent'))" ${pageNum>=totalPages?'disabled':''}>›</button>
+          </div>
+        </div>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================
+// 用户管理
+// ============================================================
+function renderUser(el) {
+  if (!currentUser || currentUser.role !== 'admin') {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">🔒</div><p>无权限访问</p></div>'; return;
+  }
+  const users = DB.getUsers();
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <span>用户管理</span>
+        <button class="btn btn-primary" onclick="addUser()">＋ 新增用户</button>
+      </div>
+      <div class="card-body">
+        ${users.map(u => `<div style="display:flex;align-items:center;gap:14px;padding:14px;border:1px solid #f0f0f0;border-radius:10px;margin-bottom:12px;">
+          <div style="width:40px;height:40px;border-radius:50%;background:${u.color||'#1677ff'};display:flex;align-items:center;justify-content:center;font-weight:600;color:#fff;font-size:16px;">${u.name[0]}</div>
+          <div style="flex:1;">
+            <div style="font-size:14px;font-weight:600;color:#1d2129;">${u.name} <span style="font-size:12px;color:#86909c;">@${u.username}</span></div>
+            <div style="font-size:12px;color:#86909c;margin-top:2px;">加入时间：${u.createTime}</div>
+          </div>
+          <span class="tag ${u.role==='admin'?'tag-blue':'tag-gray'}">${u.role==='admin'?'管理员':'普通成员'}</span>
+          ${u.id !== currentUser.id ? `
+            <button class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:13px;" onclick="openEditUserName('${u.id}')" title="编辑名称">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteUser('${u.id}')">删除</button>
+          ` : '<span style="font-size:12px;color:#86909c;">(当前)</span>'}
+        </div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function openEditUserName(userId) {
+  const users = DB.getUsers();
+  const u = users.find(x => x.id === userId);
+  if (!u) return;
+  const name = prompt('修改用户姓名：', u.name);
+  if (!name || name === u.name) return;
+  DB.updateUser(userId, { name: name.trim() });
+  // 同步当前用户显示
+  if (currentUser && currentUser.id === userId) {
+    currentUser.name = name.trim();
+    document.getElementById('headerUserName').textContent = currentUser.name;
+    document.getElementById('headerUserAvatar').textContent = currentUser.name[0];
+  }
+  showToast('修改成功', 'success');
+  renderUser(document.getElementById('mainContent'));
+}
+
+function addUser() {
+  const name = prompt('用户姓名：'); if (!name) return;
+  const username = prompt('账号（英文）：'); if (!username) return;
+  const password = prompt('密码：'); if (!password) return;
+  const roleInput = confirm('设为管理员？');
+  const users = DB.getUsers();
+  if (users.find(u=>u.username===username)) { showToast('账号已存在', 'error'); return; }
+  const colors = ['#1677ff','#00b42a','#ff7d00','#722ed1','#eb2f96'];
+  users.push({ id:'u'+Date.now(), username, password, name, role: roleInput?'admin':'member', color: colors[users.length%colors.length], createTime: new Date().toLocaleDateString('zh-CN') });
+  DB.saveUsers(users);
+  renderUser(document.getElementById('mainContent'));
+  showToast('添加成功', 'success');
+}
+
+function deleteUser(id) {
+  if (!confirm('确认删除该用户？')) return;
+  DB.saveUsers(DB.getUsers().filter(u=>u.id!==id));
+  renderUser(document.getElementById('mainContent'));
+  showToast('删除成功', 'success');
+}
+
+// ============================================================
+// 设备 增删改
+// ============================================================
+function openAddModal() {
+  editingDevice = null;
+  document.getElementById('modalTitle').textContent = '新增设备';
+  ['customer','name','model','nodeId','uplink1','uplink2','location'].forEach(f => document.getElementById('f_'+f).value = '');
+  document.getElementById('f_type').value = '';
+  document.getElementById('f_operator').value = currentUser?.name || '';
+  initCustomerAutocomplete('f_customer', null);
+  document.getElementById('deviceModal').classList.add('show');
+}
+
+function openAddModalForCustomer(customerName) {
+  openAddModal();
+  document.getElementById('f_customer').value = customerName;
+}
+
+function openEditDevice(id) {
+  const d = DB.getDevices().find(x => x.id === id);
+  if (!d) return;
+  editingDevice = d;
+  document.getElementById('modalTitle').textContent = '编辑设备';
+  document.getElementById('f_customer').value = d.customer || '';
+  document.getElementById('f_name').value = d.name || '';
+  document.getElementById('f_model').value = d.model || '';
+  document.getElementById('f_type').value = d.type || '';
+  document.getElementById('f_nodeId').value = d.nodeId || '';
+  // 兼容旧数据：uplink 字段拆到 uplink1/uplink2
+  const oldUp = (d.uplink||'').split(/\s+上联2\s+/);
+  document.getElementById('f_uplink1').value = d.uplink1 || oldUp[0] || '';
+  document.getElementById('f_uplink2').value = d.uplink2 || oldUp[1] || '';
+  document.getElementById('f_location').value = d.location || '';
+  document.getElementById('f_operator').value = d.operator || '';
+  initCustomerAutocomplete('f_customer', d.customer);
+  document.getElementById('deviceModal').classList.add('show');
+}
+
+function closeModal() { document.getElementById('deviceModal').classList.remove('show'); }
+
+function saveDevice() {
+  const customer = document.getElementById('f_customer').value.trim();
+  const name = document.getElementById('f_name').value.trim();
+  if (!customer) { showToast('请填写客户名称', 'error'); return; }
+  if (!name) { showToast('请填写设备名称', 'error'); return; }
+  const d = {
+    customer, name,
+    model: document.getElementById('f_model').value.trim(),
+    type: document.getElementById('f_type').value,
+    nodeId: document.getElementById('f_nodeId').value.trim(),
+    uplink1: document.getElementById('f_uplink1').value.trim(),
+    uplink2: document.getElementById('f_uplink2').value.trim(),
+    location: document.getElementById('f_location').value.trim(),
+    operator: document.getElementById('f_operator').value.trim(),
+  };
+  if (editingDevice) {
+    d.id = editingDevice.id; d.createTime = editingDevice.createTime;
+    d.circuits = editingDevice.circuits || [];
+    DB.updateDevice(d); showToast('更新成功', 'success');
+  } else {
+    DB.addDevice(d); showToast('新增成功', 'success');
+  }
+  closeModal();
+  if (currentPage === 'device') renderDevice(document.getElementById('mainContent'));
+  else if (currentPage === 'dashboard') { searchText = customer; pageNum = 1; renderDashboard(document.getElementById('mainContent')); }
+}
+
+function deleteDevice(id) {
+  if (!confirm('确认删除该设备？设备下所有电路记录也会删除！')) return;
+  DB.deleteDevice(id);
+  showToast('删除成功', 'success');
+  window._expandedCustomer = null;
+  if (currentPage === 'device') renderDevice(document.getElementById('mainContent'));
+  else if (currentPage === 'dashboard') { pageNum = 1; renderDashboard(document.getElementById('mainContent')); }
+}
+
+// ============================================================
+// 电路 增删改
+// ============================================================
+function openAddCircuit(deviceId) {
+  currentCircuitDevice = DB.getDevices().find(x => x.id === deviceId);
+  if (!currentCircuitDevice) return;
+  editingCircuit = null;
+  document.getElementById('circuitModalTitle').textContent = '新增电路';
+  document.getElementById('circuitDeviceName').textContent = currentCircuitDevice.name;
+  document.getElementById('circuitCustomerName').textContent = currentCircuitDevice.customer;
+  ['lineName','port','serviceName','peerAddr','contact'].forEach(f => document.getElementById('cf_'+f).value = '');
+  document.getElementById('cf_active').value = '在用';
+  document.getElementById('circuitModal').classList.add('show');
+}
+
+function openEditCircuit(deviceId, circuitId) {
+  currentCircuitDevice = DB.getDevices().find(x => x.id === deviceId);
+  if (!currentCircuitDevice) return;
+  const c = currentCircuitDevice.circuits.find(x => x.id === circuitId);
+  if (!c) return;
+  editingCircuit = c;
+  document.getElementById('circuitModalTitle').textContent = '编辑电路';
+  document.getElementById('circuitDeviceName').textContent = currentCircuitDevice.name;
+  document.getElementById('circuitCustomerName').textContent = currentCircuitDevice.customer;
+  document.getElementById('cf_lineName').value = c.lineName || '';
+  document.getElementById('cf_port').value = c.port || '';
+  document.getElementById('cf_serviceName').value = c.serviceName || '';
+  document.getElementById('cf_peerAddr').value = c.peerAddr || '';
+  document.getElementById('cf_contact').value = c.contact || '';
+  document.getElementById('cf_active').value = c.active || '在用';
+  document.getElementById('circuitModal').classList.add('show');
+}
+
+function closeCircuitModal() { document.getElementById('circuitModal').classList.remove('show'); }
+
+function saveCircuit() {
+  const lineName = document.getElementById('cf_lineName').value.trim();
+  const serviceName = document.getElementById('cf_serviceName').value.trim();
+  if (!lineName) { showToast('请填写设备上线路清单', 'error'); return; }
+  if (!serviceName) { showToast('请填写业务名称', 'error'); return; }
+  const c = {
+    lineName, port: document.getElementById('cf_port').value.trim(),
+    serviceName, peerAddr: document.getElementById('cf_peerAddr').value.trim(),
+    contact: document.getElementById('cf_contact').value.trim(),
+    active: document.getElementById('cf_active').value,
+  };
+  if (editingCircuit) {
+    c.id = editingCircuit.id;
+    DB.updateCircuit(currentCircuitDevice.id, editingCircuit.id, c);
+    showToast('更新成功', 'success');
+  } else {
+    DB.addCircuit(currentCircuitDevice.id, c);
+    showToast('添加成功', 'success');
+  }
+  closeCircuitModal();
+  if (window._expandedCustomer) renderCustomerDetail(window._expandedCustomer);
+}
+
+function deleteCircuit(deviceId, circuitId) {
+  if (!confirm('确认删除该电路？')) return;
+  DB.deleteCircuit(deviceId, circuitId);
+  showToast('删除成功', 'success');
+  if (window._expandedCustomer) renderCustomerDetail(window._expandedCustomer);
+}
+
+// ============================================================
+// 客户自动补全
+// ============================================================
+function initCustomerAutocomplete(inputId, currentValue) {
+  const input = document.getElementById(inputId);
+  const list = document.getElementById('customerList');
+  if (!input || !list) return;
+
+  input.addEventListener('focus', () => updateList(input, list));
+  input.addEventListener('input', () => updateList(input, list));
+  input.addEventListener('blur', () => { setTimeout(() => { list.classList.remove('show'); }, 200); });
+
+  function updateList(inp, lst) {
+    const val = inp.value.trim();
+    const all = DB.getAllCustomers();
+    const matched = val ? all.filter(c => c.includes(val)).slice(0, 8) : all.slice(0, 8);
+    if (matched.length === 0 && val) {
+      lst.innerHTML = `<div class="autocomplete-item new-hint" onclick="selectCustomer('${escHtml(val)}','${inputId}',lst)">+ 新建客户：${escHtml(val)}</div>`;
+    } else {
+      lst.innerHTML = matched.map(c => `<div class="autocomplete-item" onclick="selectCustomer('${escHtml(c)}','${inputId}',lst)">${escHtml(c)}</div>`).join('');
+      if (val) {
+        lst.innerHTML += `<div class="autocomplete-item new-hint" onclick="selectCustomer('${escHtml(val)}','${inputId}',lst)">+ 新建客户：${escHtml(val)}</div>`;
+      }
+    }
+    lst.classList.add('show');
+  }
+}
+
+function selectCustomer(name, inputId, list) {
+  document.getElementById(inputId).value = name;
+  list.classList.remove('show');
+}
+
+// ============================================================
+// 导出（第一版：CSV平铺格式）
+// ============================================================
+function exportAllExcel() {
+  const devices = DB.getDevices();
+  const headers = ['客户名称','设备名称','设备型号','设备类型','网元号','设备上联','设备位置','录入人','录入时间',
+    '设备上线路清单','板卡端口','业务名称','对端地址','对端联系人','在用状态'];
+  const rows = [];
+  devices.forEach(d => {
+    const circuits = d.circuits && d.circuits.length > 0 ? d.circuits : [{ lineName:'', port:'', serviceName:'', peerAddr:'', contact:'', active:'在用' }];
+    circuits.forEach(c => {
+      rows.push([
+        d.customer, d.name, d.model, d.type, d.nodeId, d.uplink, d.location, d.operator, d.createTime,
+        c.lineName, c.port, c.serviceName, c.peerAddr, c.contact, c.active
+      ]);
+    });
+  });
+  const csv = '\uFEFF' + [
+    headers.map(h => `"${h}"`).join(','),
+    ...rows.map(r => r.map(v => `"${((v||'').toString()).replace(/"/g,'""')}"`).join(','))
+  ].join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `设备电路数据_${new Date().toLocaleDateString('zh-CN').replace(/\//g,'-')}.csv`;
+  a.click();
+  showToast('导出成功，请用 Excel 打开', 'success');
+}
+
+// 按客户导出
+function exportCustomerExcel(customerName) {
+  const devices = DB.getDevices().filter(d => d.customer === customerName);
+  if (devices.length === 0) { showToast('该客户暂无数据', 'error'); return; }
+  const headers = ['客户名称','设备名称','设备型号','设备类型','网元号','设备上联','设备位置','录入人','录入时间',
+    '设备上线路清单','板卡端口','业务名称','对端地址','对端联系人','在用状态'];
+  const rows = [];
+  devices.forEach(d => {
+    const circuits = d.circuits && d.circuits.length > 0 ? d.circuits : [{ lineName:'', port:'', serviceName:'', peerAddr:'', contact:'', active:'在用' }];
+    circuits.forEach(c => {
+      rows.push([
+        d.customer, d.name, d.model, d.type, d.nodeId, d.uplink, d.location, d.operator, d.createTime,
+        c.lineName, c.port, c.serviceName, c.peerAddr, c.contact, c.active
+      ]);
+    });
+  });
+  const csv = '\uFEFF' + [
+    headers.map(h => `"${h}"`).join(','),
+    ...rows.map(r => r.map(v => `"${((v||'').toString()).replace(/"/g,'""')}"`).join(','))
+  ].join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${customerName}_设备电路明细_${new Date().toLocaleDateString('zh-CN').replace(/\//g,'-')}.csv`;
+  a.click();
+  showToast('导出成功，请用 Excel 打开', 'success');
+}
+
+// ============================================================
+// 工具
+// ============================================================
+function escHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function showToast(msg, type='info') {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  el.innerHTML = `<span>${icons[type]||''}</span> ${msg}`;
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity 0.3s'; setTimeout(()=>el.remove(), 350); }, 2500);
+}
+
+// 初始化自动补全（登录后）
+document.getElementById('deviceModal').addEventListener('transitionend', () => {
+  if (document.getElementById('deviceModal').classList.contains('show')) {
+    initCustomerAutocomplete('f_customer', null);
+  }
+});
+// 点击遮罩关闭
+document.getElementById('deviceModal').addEventListener('click', e => { if (e.target === document.getElementById('deviceModal')) closeModal(); });
+document.getElementById('circuitModal').addEventListener('click', e => { if (e.target === document.getElementById('circuitModal')) closeCircuitModal(); });
+
+// ============================================================
+// 中文输入法兼容搜索（compositionend 解决 oninput 在 IME 下的重复触发）
+// ============================================================
+let _searchTimer = null;
+function doSearch(val) {
+  clearTimeout(_searchTimer);
+  _searchTimer = setTimeout(() => {
+    searchText = val;
+    pageNum = 1;
+    renderDashboard(document.getElementById('mainContent'));
+  }, 150);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const dashSearch = document.getElementById('dashSearch');
+  if (dashSearch) {
+    // 监听中文输入法：选词确定后才触发搜索
+    dashSearch.addEventListener('compositionstart', () => { dashSearch._composing = true; });
+    dashSearch.addEventListener('compositionend', () => {
+      dashSearch._composing = false;
+      doSearch(dashSearch.value);
+    });
+    // 英文直接输入时触发，中文输入法期间跳过
+    dashSearch.addEventListener('input', () => {
+      if (!dashSearch._composing) doSearch(dashSearch.value);
+    });
+  }
+});
+
+function clearSearch() {
+  searchText = '';
+  pageNum = 1;
+  const inp = document.getElementById('dashSearch');
+  if (inp) inp.value = '';
+  renderDashboard(document.getElementById('mainContent'));
+}
+
+</script>
+</body>
+</html>
